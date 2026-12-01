@@ -9,7 +9,7 @@ class DisplayWindow extends View {
       `
      <div class="inner-display-window">
           <div class="window-texts-side">
-            <h1 class="window-title">Crunch Your Images !</h1>
+            <h2 class="window-title">Crunch Your Images !</h2>
             <div class="window-text">
               <p>Click on any image to find the perfect option for your needs, and enjoy </p>
               <p>a fully customized experience
