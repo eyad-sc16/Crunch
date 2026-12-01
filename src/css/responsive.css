@@ -330,8 +330,12 @@
     padding: 0.85rem 1rem;
     font-size: 0.9rem;
   }
+  .hero-section .file-form {
+  animation: none
+  }
 
 }
+
 
 @media screen and (max-width: 380px) {
   header .nav .nav-links .nav__link a {
@@ -359,6 +363,9 @@
   .hero-section .convert-space .convert-box .convert-content .image-options-side {
     gap: 0.45rem;
   }
+  .hero-section .file-form {
+  animation: none;
+}
 }
 
 @media screen and (max-width: 1150px) {
