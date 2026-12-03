@@ -7,7 +7,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "parcel index.html",
-    "build": "parcel build index.html --public-url ./"
+    "build": "parcel build index.html --public-url ./ && node scripts/split-avif-wasm.js"
   },
   "dependencies": {
     "@jsquash/avif": "^2.1.1",
@@ -18,7 +18,8 @@
     "@jsquash/qoi": "^1.1.0",
     "@jsquash/webp": "^1.5.0",
     "core-js": "^3.51.0",
-    "regenerator-runtime": "^0.14.1"
+    "regenerator-runtime": "^0.14.1",
+    "wasm-feature-detect": "^1.9.0"
   },
   "devDependencies": {
     "parcel": "^2.16.4"

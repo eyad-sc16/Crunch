@@ -2,9 +2,11 @@ import * as jpeg from "@jsquash/jpeg";
 import * as png from "@jsquash/png";
 import * as webp from "@jsquash/webp";
 import * as avif from "@jsquash/avif";
+import { init as initAvifEncoder } from "@jsquash/avif/encode.js";
 import * as jxl from "@jsquash/jxl";
 import * as qoi from "@jsquash/qoi";
 import { optimise } from "@jsquash/oxipng";
+import { threads } from "wasm-feature-detect";
 import * as helpers from './helpers'
 
 // Available image format processors
@@ -15,6 +17,47 @@ const processors = {
   avif,
   jxl,
   qoi,
+};
+
+let avifInitialization;
+
+const initializeAvifEncoder = async function () {
+  if (!avifInitialization) {
+    avifInitialization = (async () => {
+      const wasmName = await threads() ? "avif_enc_mt.wasm" : "avif_enc.wasm";
+      const baseUrl = new URL("avif-wasm/", document.baseURI);
+      const manifestResponse = await fetch(new URL("manifest.json", baseUrl), { cache: "no-store" });
+      if (!manifestResponse.ok) throw new Error("Unable to load AVIF encoder manifest.");
+
+      const manifest = await manifestResponse.json();
+      const wasmAsset = manifest[wasmName];
+      if (!wasmAsset || !Array.isArray(wasmAsset.chunks)) {
+        throw new Error(`AVIF encoder assets are missing: ${wasmName}`);
+      }
+
+      const chunks = await Promise.all(wasmAsset.chunks.map(async (chunk) => {
+        const response = await fetch(new URL(chunk.file, baseUrl));
+        if (!response.ok) throw new Error(`Unable to load AVIF encoder asset: ${chunk.file}`);
+
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.byteLength !== chunk.size) {
+          throw new Error(`Incomplete AVIF encoder asset: ${chunk.file}`);
+        }
+        return bytes;
+      }));
+
+      const wasmBytes = new Uint8Array(wasmAsset.byteLength);
+      let offset = 0;
+      for (const chunk of chunks) {
+        wasmBytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      if (offset !== wasmAsset.byteLength) throw new Error("Incomplete AVIF encoder module.");
+
+      await initAvifEncoder(await WebAssembly.compile(wasmBytes));
+    })();
+  }
+  await avifInitialization;
 };
 
 
@@ -105,6 +148,7 @@ export const convertImages = async function (img) {
 
     const imageData = await decoder(img.buffer);
 
+    if (img.imgFormate === "avif") await initializeAvifEncoder();
     const result = await encoder(imageData);
     if ((!imageData || imageData.data.byteLength === 0) || (!result || result.byteLength === 0)) helpers.errorThrowing('Converting Failed . Please try again!!')
 
